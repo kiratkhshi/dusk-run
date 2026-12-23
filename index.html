@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Dusk Run</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#291d42;color:#fff9ed;font:700 13px Arial,sans-serif;overflow:hidden;user-select:none;touch-action:none;text-transform:uppercase;letter-spacing:2px}
+canvas,#hud{position:fixed;inset:0;width:100%;height:100%}
+#hud{pointer-events:none;background:linear-gradient(#170d3266,transparent 24%,transparent 70%,#100c2799);text-shadow:0 2px 9px #190c2d80;--pad:clamp(20px,3.5vw,64px)}
+#logo{position:absolute;left:50%;top:5.2%;width:min(36vw,62vh,570px);transform:translateX(-50%);filter:drop-shadow(0 4px 0 #43193780) drop-shadow(0 0 24px #ff927540);transition:width .4s}
+.live #logo,.over #logo{width:min(23vw,34vh)}
+#left,#right{position:absolute;top:5%;font-size:clamp(10px,1.4vh,15px);letter-spacing:.19em}
+#left{left:var(--pad)} #right{right:var(--pad);text-align:right}
+.label{display:flex;align-items:center;gap:.7em}
+#right .label{justify-content:end}
+.stripe{display:inline-block;width:1.8em;height:.8em;transform:skew(-24deg);background:repeating-linear-gradient(to right,#ff905f 0 22%,transparent 22% 36%)}
+.value{font:italic 1000 clamp(32px,5.7vh,74px)/1.12 'Arial Black',Arial,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;transform:scaleX(1.06);transform-origin:left;margin:.045em 0 .14em}
+#right .value{transform-origin:right}
+small{font:italic bold .3em Arial;letter-spacing:.06em;padding-left:.65em}
+#record,#boost{display:flex;align-items:center;gap:.65em}
+#record svg{width:1.3em;fill:#ffb072}
+#best{letter-spacing:.09em}
+#boost{justify-content:end;color:#74ffff;font-style:italic;font-size:1.25em;letter-spacing:.04em}
+#meter{transform:skew(-23deg);display:flex;gap:3px}
+#meter i{background:#fff4;width:clamp(5px,.57vw,10px);height:.69em}
+#meter .on{background:#69fff8;box-shadow:0 0 8px #38ece888}
+#bottom{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+button{pointer-events:auto;cursor:pointer;text-transform:inherit;color:inherit;font:inherit;letter-spacing:inherit;border:0}
+#launch{font:italic 1000 clamp(16px,2.4vh,26px) 'Arial Black',Arial;letter-spacing:.065em;display:flex;align-items:center;justify-content:center;gap:.7em;margin:auto;background:linear-gradient(115deg,#ffbd72,#ff754d);height:2.65em;min-width:12.4em;color:#301733;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);padding:0 1.6em;transition:filter .2s}
+#launch:hover{filter:brightness(1.19)}
+#launch svg{width:1.05em;fill:currentColor}
+kbd{font:bold .53em Arial;letter-spacing:.1em;border:1px solid;border-radius:4px;padding:.32em .55em}
+#controls{margin-top:1.6em;font-size:clamp(10px,1.35vh,15px);letter-spacing:.12em;display:flex;align-items:center;gap:.8em;justify-content:center}
+#controls b{color:#ffb578}
+#controls svg,#seed svg{width:1.45em;stroke:currentColor;fill:none;stroke-width:1.8}
+#sound,#seed{position:absolute;bottom:4%;display:flex;align-items:center;justify-content:center}
+#sound{left:var(--pad);width:44px;height:44px;border-radius:50%;background:#170f2c55;border:1px solid #fff6}
+#sound:hover{background:#fff2}
+#sound svg{width:23px}
+#seed{right:var(--pad);font-size:11px;gap:.8em;height:40px;opacity:.87}
+#demo,#notice,#end{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#demo{bottom:6%;font-style:italic;letter-spacing:.28em}
+#demo:before{content:'';display:inline-block;background:#75fffa;border-radius:50%;box-shadow:0 0 10px cyan;width:8px;height:8px;margin-right:12px}
+#notice{top:22%;font:bold italic clamp(14px,2.5vh,26px) Arial;opacity:0;color:#94ffff}
+#end{top:40%;transform:translate(-50%,-50%);display:none}
+#end strong{font:italic 1000 clamp(36px,7vw,98px) 'Arial Black',Arial;letter-spacing:-.04em}
+#result{color:#ffbc89;line-height:2}
+.over #hud{background:linear-gradient(#12092855,#180d2d66,#130c28ad)}
+.over #end{display:block}
+.live #bottom,.auto #bottom,#demo,.touch .keys,#controls .touchHint{display:none}
+.auto #demo,.touch #controls .touchHint{display:block}
+.touch #controls>*{display:none}
+@media(max-aspect-ratio:1/1){
+ #logo{width:64vw;top:4%}.live #logo,.over #logo{width:40vw}
+ #left,#right{top:14%}.live #left,.live #right,.over #left,.over #right{top:10%}
+ #bottom{bottom:10%}#seed,#sound{bottom:2%}#meter{gap:2px}
+ #controls{font-size:9px}#notice{top:24%}
+}
+@media(max-height:540px){
+ #controls{margin-top:7px}#bottom{bottom:3%}#launch{height:2.2em}#sound{width:36px;height:36px}
+}
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<main id="hud">
+<svg id="logo" viewBox="0 0 500 50" role="img" aria-label="Dusk Run">
+<g transform="translate(51 2) skewX(-16)" fill="#fff9e9" fill-rule="evenodd">
+<path d="M-36 0H-5V9H-29ZM-25 15H-5V23H-19ZM-15 29H-5V36H-10Z"/>
+<path d="M0 0H40L50 10V35L40 45H0ZM14 12V33H33L36 30V15L33 12Z M56 0H70V31L72 33H90L92 31V0H106V36L97 45H65L56 36Z M162 0V11H128L126 13V17H154L162 25V36L153 45H112V34H145L148 31V28H120L112 20V9L121 0Z M168 0H182V17H189L204 0H221L201 22L222 45H203L189 29H182V45H168Z"/>
+<g fill="#ff8958">
+<path d="M238 0H280L288 8V23L280 30L292 45H274L264 32H252V45H238ZM252 11V21H272L274 19V13L272 11Z M295 0H309V31L311 33H329L331 31V0H345V36L336 45H304L295 36Z M351 0H365L389 25V0H403V45H389L365 20V45H351Z M408 0H443L435 9H408ZM408 15H430L423 23H408ZM408 29H418L412 36H408Z"/>
+</g></g></svg>
+<div id="left">
+<div class="label"><i class="stripe"></i>Score</div><div class="value" id="score">000000</div>
+<div id="record"><svg viewBox="0 0 24 24"><path d="M5 2h14v2h4v4q0 6-7 7l-3 2v3h5v2H6v-2h5v-3l-3-2Q1 14 1 8V4h4zm0 4H3v2q0 3 3.5 4L5 8zm14 0v2l-1.5 4Q21 11 21 8V6z"/></svg>Best <span id="best">000000</span></div>
+</div>
+<div id="right">
+<div class="label">Speed<i class="stripe"></i></div><div class="value"><span id="speed">000</span><small>km/h</small></div>
+<div id="boost"><span id="meter"></span><span id="mult">1.0&times;</span></div>
+</div>
+<div id="notice"></div>
+<div id="end"><strong>Run over</strong><div id="result"></div></div>
+<div id="bottom">
+<button id="launch"><svg viewBox="0 0 24 20"><path d="M0 1h7l6 9-6 9H0l6-9Zm11 0h7l6 9-6 9h-7l6-9Z"/></svg><span id="action">Launch</span><kbd class="keys">Space</kbd></button>
+<div id="controls"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v5"/></svg><span>Mouse</span><b>/</b><span>WASD</span><b>/</b><span>Arrow keys</span><span class="touchHint">Drag to steer</span></div>
+</div>
+<div id="demo">Autopilot</div>
+<button id="sound" aria-label="Mute sound"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9H7L12 5V19L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
+<div id="seed"><svg viewBox="0 0 24 24"><path d="M1 19L9 5L14 13L17 9L23 19ZM7 10L10 12L12 10"/></svg><span id="number"></span></div>
+</main>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
+
